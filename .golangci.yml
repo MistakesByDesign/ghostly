@@ -15,4 +15,4 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/MistakesByDesign/spectre-go
+        - github.com/MistakesByDesign/ghostly

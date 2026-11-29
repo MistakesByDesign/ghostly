@@ -1,4 +1,4 @@
-// Copyright (C) 2026 The spectre-go authors.
+// Copyright (C) 2026 The ghostly authors.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 package main
@@ -74,7 +74,7 @@ func runCLI(t *testing.T, in invocation) result {
 func withUser(args ...string) invocation {
 	return invocation{
 		args:     args,
-		env:      map[string]string{"SPECTRE_USER": vectorUser},
+		env:      map[string]string{"GHOSTLY_USER": vectorUser},
 		terminal: &fakeTerminal{password: vectorPassword},
 	}
 }
@@ -127,7 +127,7 @@ func TestUserNameSources(t *testing.T) {
 		in := withUser("password", "spectre.app", "--user", "⛄", "-s", "long")
 		r := runCLI(t, in)
 		if r.stdout != "Wewa9$YaqdDaje\n" { // v3_mb_userName
-			t.Errorf("stdout = %q: --user should win over $SPECTRE_USER", r.stdout)
+			t.Errorf("stdout = %q: --user should win over $GHOSTLY_USER", r.stdout)
 		}
 	})
 	t.Run("prompted when unset", func(t *testing.T) {
@@ -148,7 +148,7 @@ func TestUserNameSources(t *testing.T) {
 func TestPasswordStdin(t *testing.T) {
 	in := invocation{
 		args:  []string{"password", "spectre.app", "--password-stdin"},
-		env:   map[string]string{"SPECTRE_USER": vectorUser},
+		env:   map[string]string{"GHOSTLY_USER": vectorUser},
 		stdin: vectorPassword + "\nignored second line\n",
 	}
 	r := runCLI(t, in)
@@ -173,7 +173,7 @@ func TestPasswordStdinRefusesTerminal(t *testing.T) {
 func TestWithoutTerminalRequiresPasswordStdin(t *testing.T) {
 	in := invocation{
 		args: []string{"password", "spectre.app"},
-		env:  map[string]string{"SPECTRE_USER": vectorUser},
+		env:  map[string]string{"GHOSTLY_USER": vectorUser},
 	}
 	r := runCLI(t, in)
 	if r.code != 1 || !strings.Contains(r.stderr, "--password-stdin") {
@@ -228,6 +228,18 @@ func TestHelpAndVersion(t *testing.T) {
 	r := runCLI(t, withUser("--version"))
 	if r.code != 0 || r.stdout != version+"\n" {
 		t.Errorf("--version: exit %d, stdout %q", r.code, r.stdout)
+	}
+}
+
+// Errors from the algorithm package carry a "spectre:" prefix; the CLI shows
+// them under its own name, once.
+func TestErrorsCarryOnePrefix(t *testing.T) {
+	in := withUser("password", "spectre.app")
+	in.terminal.password = ""
+	r := runCLI(t, in)
+	want := "ghostly: user name, primary password and site must not be empty\n"
+	if r.code != 1 || r.stderr != want {
+		t.Errorf("exit %d, stderr %q; want exit 1, stderr %q", r.code, r.stderr, want)
 	}
 }
 

@@ -45,26 +45,26 @@ dist:
 	set -e; for t in $(TARGETS); do \
 	  os=$${t%/*}; arch=$${t#*/}; ext=; [ "$$os" = windows ] && ext=.exe; \
 	  GOOS=$$os GOARCH=$$arch go build -trimpath -buildvcs=false -ldflags "$(LDFLAGS)" \
-	    -o dist/spectre-$$os-$$arch$$ext ./cmd/spectre; \
+	    -o dist/ghostly-$$os-$$arch$$ext ./cmd/ghostly; \
 	done
-	cd dist && sha256sum spectre-* > SHA256SUMS
+	cd dist && sha256sum ghostly-* > SHA256SUMS
 
 ## install-test: run install.sh against ./dist, and against a tampered copy,
 ## over local HTTP servers. gh is hidden: local builds carry no provenance.
 install-test: dist
 	@set -e; tmp=$$(mktemp -d); trap 'kill $$good $$bad 2>/dev/null; rm -rf "$$tmp"' EXIT; \
-	cp -r dist "$$tmp/bad"; printf x >> "$$tmp/bad/spectre-$$(go env GOOS)-$$(go env GOARCH)"; \
+	cp -r dist "$$tmp/bad"; printf x >> "$$tmp/bad/ghostly-$$(go env GOOS)-$$(go env GOARCH)"; \
 	(cd dist && exec python3 -m http.server 18765 --bind 127.0.0.1 >/dev/null 2>&1) & good=$$!; \
 	(cd "$$tmp/bad" && exec python3 -m http.server 18766 --bind 127.0.0.1 >/dev/null 2>&1) & bad=$$!; \
 	sleep 1; \
 	kill -0 $$good && kill -0 $$bad || { echo "install-test: ports 18765/18766 are in use"; exit 1; }; \
 	nogh="env -u GH_TOKEN -u GITHUB_TOKEN GH_CONFIG_DIR=$$tmp/gh"; \
-	$$nogh SPECTRE_DOWNLOAD_URL=http://127.0.0.1:18765 SPECTRE_INSTALL_DIR="$$tmp/bin" sh ./install.sh; \
-	test "$$("$$tmp/bin/spectre" --version)" = "$(VERSION)"; \
-	if $$nogh SPECTRE_DOWNLOAD_URL=http://127.0.0.1:18766 SPECTRE_INSTALL_DIR="$$tmp/bad-bin" sh ./install.sh 2>"$$tmp/err"; \
+	$$nogh GHOSTLY_DOWNLOAD_URL=http://127.0.0.1:18765 GHOSTLY_INSTALL_DIR="$$tmp/bin" sh ./install.sh; \
+	test "$$("$$tmp/bin/ghostly" --version)" = "$(VERSION)"; \
+	if $$nogh GHOSTLY_DOWNLOAD_URL=http://127.0.0.1:18766 GHOSTLY_INSTALL_DIR="$$tmp/bad-bin" sh ./install.sh 2>"$$tmp/err"; \
 	then echo "install-test: install.sh accepted a tampered binary"; exit 1; fi; \
 	grep -q "checksum mismatch" "$$tmp/err" || { cat "$$tmp/err"; echo "install-test: refused for the wrong reason"; exit 1; }; \
-	test ! -e "$$tmp/bad-bin/spectre"; \
+	test ! -e "$$tmp/bad-bin/ghostly"; \
 	echo "install-test: installs a good release and refuses a tampered one"
 
 clean:

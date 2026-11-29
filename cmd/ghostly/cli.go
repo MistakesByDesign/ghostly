@@ -1,4 +1,4 @@
-// Copyright (C) 2026 The spectre-go authors.
+// Copyright (C) 2026 The ghostly authors.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 package main
@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/MistakesByDesign/spectre-go/internal/spectre"
+	"github.com/MistakesByDesign/ghostly/internal/spectre"
 )
 
 // Exit codes.
@@ -24,7 +24,7 @@ const (
 	exitUsage = 2
 )
 
-const usage = `usage: spectre <command> <site> [options]
+const usage = `usage: ghostly <command> <site> [options]
 
 Commands:
   password <site>             the password for a site
@@ -32,7 +32,7 @@ Commands:
   answer <site> [question]    the answer to a site's security question
 
 Options:
-  -u, --user NAME      user name (default: $SPECTRE_USER, else asked)
+  -u, --user NAME      user name (default: $GHOSTLY_USER, else asked)
   -c, --counter N      increment to replace a site's result: 1 to 4294967294 (default 1)
   -s, --style STYLE    maximum, long, medium, short, basic, pin, name, phrase
                        (default: maximum for passwords, name for logins,
@@ -127,13 +127,13 @@ func run(args []string, getenv func(string) string, term terminal, stdin input, 
 		_, _ = fmt.Fprintln(stdout, version)
 		return exitOK
 	case err != nil:
-		_, _ = fmt.Fprintf(stderr, "spectre: %v\n\n%s", err, usage)
+		_, _ = fmt.Fprintf(stderr, "ghostly: %s\n\n%s", message(err), usage)
 		return exitUsage
 	}
 
 	result, keyID, err := derive(req, getenv, term, stdin)
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "spectre: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "ghostly: %s\n", message(err))
 		return exitError
 	}
 	if !req.quiet {
@@ -144,6 +144,12 @@ func run(args []string, getenv func(string) string, term terminal, stdin input, 
 }
 
 var errVersion = errors.New("version requested")
+
+// message is err's text for the user. The algorithm package prefixes its
+// errors with "spectre: ", which the CLI replaces with its own name.
+func message(err error) string {
+	return strings.TrimPrefix(err.Error(), "spectre: ")
+}
 
 // parse reads the command line. Options may come before or after the
 // positional arguments; "--" ends the options.
@@ -162,7 +168,7 @@ func parse(args []string) (req request, help bool, err error) {
 		return req, false, usagef("unknown command %q", args[0])
 	}
 
-	fs := flag.NewFlagSet("spectre", flag.ContinueOnError)
+	fs := flag.NewFlagSet("ghostly", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.Usage = func() {}
 	var counter, style string
@@ -243,11 +249,11 @@ func parse(args []string) (req request, help bool, err error) {
 func derive(req request, getenv func(string) string, term terminal, stdin input) (result, keyID string, err error) {
 	user := req.user
 	if user == "" {
-		user = getenv("SPECTRE_USER")
+		user = getenv("GHOSTLY_USER")
 	}
 	if user == "" {
 		if term == nil {
-			return "", "", errors.New("no terminal to ask for the user name; use --user or $SPECTRE_USER")
+			return "", "", errors.New("no terminal to ask for the user name; use --user or $GHOSTLY_USER")
 		}
 		if user, err = term.ReadLine("User name: "); err != nil {
 			return "", "", err

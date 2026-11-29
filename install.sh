@@ -1,15 +1,15 @@
 #!/bin/sh
-# Copyright (C) 2026 The spectre-go authors.
+# Copyright (C) 2026 The ghostly authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Installs the spectre binary from a GitHub release, after verifying it.
+# Installs the ghostly binary from a GitHub release, after verifying it.
 #
-#   curl -fsSL https://raw.githubusercontent.com/MistakesByDesign/spectre-go/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/MistakesByDesign/ghostly/main/install.sh | sh
 #
 # Environment:
-#   SPECTRE_VERSION      release tag to install, e.g. v0.1.0 (default: latest)
-#   SPECTRE_INSTALL_DIR  where to put the binary (default: ~/.local/bin)
-#   SPECTRE_DOWNLOAD_URL base URL of the release assets (default: the GitHub
+#   GHOSTLY_VERSION      release tag to install, e.g. v0.1.0 (default: latest)
+#   GHOSTLY_INSTALL_DIR  where to put the binary (default: ~/.local/bin)
+#   GHOSTLY_DOWNLOAD_URL base URL of the release assets (default: the GitHub
 #                        release; for mirrors and the installer's own tests)
 #
 # The binary is checked against the release's SHA256SUMS, and the install
@@ -18,18 +18,18 @@
 
 set -eu
 
-repo="MistakesByDesign/spectre-go"
-version="${SPECTRE_VERSION:-latest}"
-install_dir="${SPECTRE_INSTALL_DIR:-$HOME/.local/bin}"
+repo="MistakesByDesign/ghostly"
+version="${GHOSTLY_VERSION:-latest}"
+install_dir="${GHOSTLY_INSTALL_DIR:-$HOME/.local/bin}"
 
-say() { printf 'spectre-install: %s\n' "$*" >&2; }
+say() { printf 'ghostly-install: %s\n' "$*" >&2; }
 fail() {
 	say "error: $*"
 	exit 1
 }
 
 # Downloads URL to FILE, with whichever client is available. Only HTTPS is
-# allowed, including on redirects, unless SPECTRE_DOWNLOAD_URL is set.
+# allowed, including on redirects, unless GHOSTLY_DOWNLOAD_URL is set.
 fetch() {
 	if command -v curl >/dev/null 2>&1; then
 		curl -fsSL --proto "$protocols" --proto-redir "$protocols" -o "$2" "$1"
@@ -66,11 +66,11 @@ x86_64 | amd64) arch=amd64 ;;
 aarch64 | arm64) arch=arm64 ;;
 *) fail "unsupported CPU $(uname -m); download a binary from https://github.com/$repo/releases" ;;
 esac
-asset="spectre-$os-$arch"
+asset="ghostly-$os-$arch"
 
 protocols="=https"
-if [ -n "${SPECTRE_DOWNLOAD_URL:-}" ]; then
-	base="$SPECTRE_DOWNLOAD_URL"
+if [ -n "${GHOSTLY_DOWNLOAD_URL:-}" ]; then
+	base="$GHOSTLY_DOWNLOAD_URL"
 	protocols="=https,http"
 	version="from $base"
 elif [ "$version" = latest ]; then
@@ -98,13 +98,13 @@ if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
 	say "build provenance verified"
 else
 	say "note: install and log in to the GitHub CLI to also verify build provenance:"
-	say "  gh attestation verify $install_dir/spectre --repo $repo"
+	say "  gh attestation verify $install_dir/ghostly --repo $repo"
 fi
 
 mkdir -p "$install_dir"
 chmod 755 "$tmp/$asset"
-mv -f "$tmp/$asset" "$install_dir/spectre"
-say "installed $install_dir/spectre ($("$install_dir/spectre" --version))"
+mv -f "$tmp/$asset" "$install_dir/ghostly"
+say "installed $install_dir/ghostly ($("$install_dir/ghostly" --version))"
 
 case ":$PATH:" in
 *":$install_dir:"*) ;;

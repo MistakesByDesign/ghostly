@@ -1,4 +1,4 @@
-module github.com/MistakesByDesign/spectre-go
+module github.com/MistakesByDesign/ghostly
 
 go 1.26.0
 

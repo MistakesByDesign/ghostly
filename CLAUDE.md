@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 An unofficial Go port of the Spectre password algorithm (formerly Master Password): it derives site passwords from a user name, a primary password and a site name, and stores nothing. The output must match the reference implementation byte for byte, for algorithm v3 (the only version supported, ADR 0006), every style and every kind of result. A single differing character locks a user out of their account. Only the output has to match: the code structure, naming and CLI are ours to design, favouring clarity for the user (ADR 0003) and the strongest defaults (ADR 0004).
 
+The product, its binary and its repo are called **ghostly**. The algorithm it implements keeps the name **Spectre**: `internal/spectre`, `docs/algorithm.md` and the vectors (ADR 0009). Use "Spectre" only for the algorithm and other Spectre clients.
+
 Terms are defined in `GLOSSARY.md`; use them in code, tests and prose. Internal terms (purpose, scope, template) stay out of the CLI and its messages. Decisions are recorded in `docs/adr/`. Use the `domain-modeling` skill when a term or decision changes.
 
 ## Commands

@@ -1,4 +1,4 @@
-// Copyright (C) 2026 The spectre-go authors.
+// Copyright (C) 2026 The ghostly authors.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 package spectre_test
@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/MistakesByDesign/spectre-go/internal/spectre"
+	"github.com/MistakesByDesign/ghostly/internal/spectre"
 )
 
 // The default test-vector user. Expected results below are the vectors'.

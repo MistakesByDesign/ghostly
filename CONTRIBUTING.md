@@ -9,7 +9,7 @@
 
 | Path | Contents |
 |---|---|
-| `cmd/spectre/` | The CLI: flag parsing, terminal I/O, exit codes. It stays thin. |
+| `cmd/ghostly/` | The CLI: flag parsing, terminal I/O, exit codes. It stays thin. |
 | `internal/spectre/` | The algorithm (v3 only, see ADR 0006). It has no I/O and imports nothing outside the standard library and `golang.org/x`. |
 | `internal/spectre/testdata/` | The vendored official test vectors and their provenance. |
 | `docs/algorithm.md` | The algorithm specification, with a worked example. |

@@ -23,7 +23,8 @@ Run the `verify` skill before every commit.
 
 - The vectors in `internal/spectre/testdata/spectre_tests.xml` are the spec, and the C reference is the tie-breaker. Write the failing vector-driven test first (use the `tdd` skill). A derivation change is done when every vector passes.
 - The encoding rules load from `.claude/rules/algorithm.md` when you work in `internal/spectre/`. After a derivation change, run the `vector-reviewer` agent.
-- Primary passwords, user keys and site keys stay out of logs, errors, panics and test output.
+- Derived keys have no upstream vectors. `internal/spectre/testdata/derived_keys.json`, generated with libsodium by `derived_keys.py` there, is their spec (ADR 0010).
+- Primary passwords, user keys, site keys and derived keys stay out of logs, errors, panics and test output.
 
 ## Build
 

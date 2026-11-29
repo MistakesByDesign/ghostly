@@ -43,6 +43,9 @@ var (
 	ErrEmptyInput = errors.New("spectre: user name, primary password and site must not be empty")
 	// ErrCounter is returned for counter 2³²−1, which upstream reserves.
 	ErrCounter = errors.New("spectre: counter must be at most 4294967294")
+	// ErrKeySize is returned for a key size outside 128 to 512 bits, or not
+	// a multiple of 8.
+	ErrKeySize = errors.New("spectre: key size must be 128 to 512 bits, in multiples of 8")
 	// ErrStyle is returned for a Style value that is not one of the defined
 	// styles.
 	ErrStyle = errors.New("spectre: unknown style")

@@ -5,6 +5,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/base64"
 	"errors"
 	"strings"
 	"testing"
@@ -41,11 +42,12 @@ type result struct {
 }
 
 type invocation struct {
-	args       []string
-	env        map[string]string
-	terminal   *fakeTerminal // nil means no terminal is available
-	stdin      string
-	stdinIsTTY bool
+	args        []string
+	env         map[string]string
+	terminal    *fakeTerminal // nil means no terminal is available
+	stdin       string
+	stdinIsTTY  bool
+	stdoutIsTTY bool
 }
 
 // runCLI runs the CLI and checks that the primary password never reaches
@@ -58,7 +60,7 @@ func runCLI(t *testing.T, in invocation) result {
 	if in.terminal != nil {
 		term = in.terminal
 	}
-	code := run(in.args, env, term, input{strings.NewReader(in.stdin), in.stdinIsTTY}, &stdout, &stderr)
+	code := run(in.args, env, term, input{strings.NewReader(in.stdin), in.stdinIsTTY}, output{&stdout, in.stdoutIsTTY}, &stderr)
 	r := result{code: code, stdout: stdout.String(), stderr: stderr.String()}
 	if in.terminal != nil {
 		r.prompts = in.terminal.prompts
@@ -104,6 +106,62 @@ func TestDerivesEachKindOfResult(t *testing.T) {
 				t.Errorf("stdout = %q, want %q", r.stdout, tt.want+"\n")
 			}
 		})
+	}
+}
+
+// Expected keys are from internal/spectre/testdata/derived_keys.json, which
+// libsodium generated.
+const (
+	key512      = "dRfNWzXVsv3Hp/pIKaQAcBC1kYAhmvnKGpg3W7JuqwINWXz5aXwSomlujq5QBjcKD+iixpguWwkmWeWKIWgzmg=="
+	key256SSH   = "enlj9jS94xfxe9JntB30uuegCxb3T4F+Zhyr2fGYvmk="
+	key256Label = "ssh"
+)
+
+func TestDerivesKeys(t *testing.T) {
+	t.Run("raw bytes by default, no newline", func(t *testing.T) {
+		r := runCLI(t, withUser("key", "spectre.app"))
+		want, _ := base64.StdEncoding.DecodeString(key512)
+		if r.code != 0 || r.stdout != string(want) {
+			t.Errorf("exit %d, got %d bytes of stdout, want the 64-byte reference key: %s", r.code, len(r.stdout), r.stderr)
+		}
+	})
+	t.Run("base64 with a newline", func(t *testing.T) {
+		r := runCLI(t, withUser("key", "spectre.app", "--base64"))
+		if r.code != 0 || r.stdout != key512+"\n" {
+			t.Errorf("exit %d, stdout isn't the reference key: %s", r.code, r.stderr)
+		}
+	})
+	t.Run("label and size", func(t *testing.T) {
+		r := runCLI(t, withUser("key", "spectre.app", key256Label, "--bits", "256", "--base64"))
+		if r.code != 0 || r.stdout != key256SSH+"\n" {
+			t.Errorf("exit %d, stdout isn't the reference key: %s", r.code, r.stderr)
+		}
+	})
+	t.Run("key ID still on stderr", func(t *testing.T) {
+		r := runCLI(t, withUser("key", "spectre.app", "--base64"))
+		if !strings.Contains(r.stderr, "Key ID: "+vectorKeyID) {
+			t.Errorf("stderr = %q", r.stderr)
+		}
+	})
+}
+
+// Raw key bytes would garble a terminal, so they're refused there before
+// anything is asked; --base64 is fine.
+func TestRawKeyRefusesTerminal(t *testing.T) {
+	in := withUser("key", "spectre.app")
+	in.stdoutIsTTY = true
+	r := runCLI(t, in)
+	if r.code != 2 || !strings.Contains(r.stderr, "--base64") || r.stdout != "" {
+		t.Errorf("exit %d, %d bytes on stdout, stderr %q: want exit 2, no output, suggesting --base64", r.code, len(r.stdout), r.stderr)
+	}
+	if len(in.terminal.prompts) != 0 {
+		t.Error("prompted before refusing")
+	}
+
+	in = withUser("key", "spectre.app", "--base64")
+	in.stdoutIsTTY = true
+	if r := runCLI(t, in); r.code != 0 || r.stdout != key512+"\n" {
+		t.Errorf("--base64 to a terminal: exit %d, stdout isn't the reference key", r.code)
 	}
 }
 
@@ -200,6 +258,11 @@ func TestUsageErrors(t *testing.T) {
 		{"counter empty", []string{"password", "spectre.app", "-c="}, "between 1 and 4294967294"},
 		{"unknown style", []string{"password", "spectre.app", "-s", "huge"}, "maximum, long, medium, short, basic, pin, name, phrase"},
 		{"unknown flag", []string{"password", "spectre.app", "--algorithm", "2"}, "algorithm"},
+		{"key size too small", []string{"key", "spectre.app", "--bits", "120"}, "128 to 512 bits, in multiples of 8"},
+		{"key size not a multiple of 8", []string{"key", "spectre.app", "--bits", "130"}, "128 to 512 bits, in multiples of 8"},
+		{"style on a key", []string{"key", "spectre.app", "--style", "long"}, "--style doesn't apply to keys"},
+		{"bits on a password", []string{"password", "spectre.app", "--bits", "256"}, "--bits and --base64 apply only to keys"},
+		{"base64 on a login", []string{"login", "spectre.app", "--base64"}, "--bits and --base64 apply only to keys"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -246,7 +309,7 @@ func TestErrorsCarryOnePrefix(t *testing.T) {
 func TestTerminalErrorsAreReported(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	env := func(string) string { return vectorUser }
-	code := run([]string{"password", "spectre.app"}, env, failingTerminal{}, input{strings.NewReader(""), false}, &stdout, &stderr)
+	code := run([]string{"password", "spectre.app"}, env, failingTerminal{}, input{strings.NewReader(""), false}, output{&stdout, false}, &stderr)
 	if code != 1 || !strings.Contains(stderr.String(), "interrupted") {
 		t.Errorf("exit %d, stderr %q", code, stderr.String())
 	}

@@ -28,19 +28,6 @@ func (k *UserKey) Answer(site, question string, o Options) (string, error) {
 // derive computes the site key for scope, site, counter and question, and
 // renders it in the requested style, or in defaultStyle if none was given.
 func (k *UserKey) derive(scope, site, question string, o Options, defaultStyle Style) (string, error) {
-	if k.secret == nil {
-		return "", ErrNoKey
-	}
-	if site == "" {
-		return "", ErrEmptyInput
-	}
-	counter := o.Counter
-	switch counter {
-	case 0:
-		counter = 1
-	case math.MaxUint32:
-		return "", ErrCounter
-	}
 	style := o.Style
 	if style == styleDefault {
 		style = defaultStyle
@@ -48,19 +35,42 @@ func (k *UserKey) derive(scope, site, question string, o Options, defaultStyle S
 	if _, ok := templates[style]; !ok {
 		return "", ErrStyle
 	}
+	siteKey, err := k.siteKey(scope, site, o.Counter, question)
+	if err != nil {
+		return "", err
+	}
+	defer clear(siteKey[:])
+	return render(siteKey, style), nil
+}
+
+// siteKey computes HMAC-SHA-256(user key, scope ‖ len(site) ‖ site ‖
+// counter [‖ len(context) ‖ context]). A zero counter means 1, and the
+// context segment is added only when context is non-empty.
+func (k *UserKey) siteKey(scope, site string, counter uint32, context string) ([32]byte, error) {
+	var siteKey [32]byte
+	if k.secret == nil {
+		return siteKey, ErrNoKey
+	}
+	if site == "" {
+		return siteKey, ErrEmptyInput
+	}
+	switch counter {
+	case 0:
+		counter = 1
+	case math.MaxUint32:
+		return siteKey, ErrCounter
+	}
 
 	salt := saltBuilder{}
 	salt.text(scope)
 	salt.name(site)
 	salt.number(counter)
-	if question != "" {
-		salt.name(question)
+	if context != "" {
+		salt.name(context)
 	}
 
 	mac := hmac.New(sha256.New, k.secret.key[:])
 	mac.Write(salt.bytes())
-	var siteKey [32]byte
 	mac.Sum(siteKey[:0])
-
-	return render(siteKey, style), nil
+	return siteKey, nil
 }

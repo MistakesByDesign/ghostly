@@ -42,6 +42,14 @@ _Avoid_: identification, username result
 A pronounceable phrase derived for a site's security question.
 _Avoid_: recovery, security answer result
 
+**Key**:
+Raw bytes derived for a site to use as a cryptographic key, rather than as text to type.
+_Avoid_: derived password, secret
+
+**Label**:
+An optional name that gives a site a separate key, such as `ssh` or `backup`.
+_Avoid_: context, key context, purpose
+
 **Style**:
 The shape of a result, such as `maximum`, `long`, `medium`, `short`, `basic`, `pin`, `name` or `phrase`. Each kind of result has a default style.
 _Avoid_: result type, template type, format

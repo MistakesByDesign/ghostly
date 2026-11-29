@@ -1,8 +1,8 @@
-// Copyright (C) 2026 The spectre-go authors.
+// Copyright (C) 2026 The ghostly authors.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Command spectre derives site passwords, login names and security answers
-// with the Spectre algorithm. Run "spectre --help" for usage.
+// Command ghostly derives site passwords, login names and security answers
+// with the Spectre algorithm. Run "ghostly --help" for usage.
 //
 // This is an unofficial implementation; see README.md.
 package main

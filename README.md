@@ -1,10 +1,10 @@
-# spectre-go
+# ghostly
 
-An **unofficial** Go port of the [Spectre](https://spectre.app) password algorithm (formerly Master Password). It isn't affiliated with or endorsed by the Spectre project or its author.
+ghostly is a stateless password tool: an **unofficial** Go implementation of the [Spectre](https://spectre.app) algorithm (formerly Master Password). It isn't affiliated with or endorsed by the Spectre project or its author.
 
-Spectre doesn't store passwords; it derives them. Give it your name, your primary password and a site name, and it computes the same site password on any machine, every time. Nothing is saved or synced.
+It doesn't store passwords; it derives them. Give it your name, your primary password and a site name, and it computes the same site password on any machine, every time. Nothing is saved or synced, and nothing is left behind. Its results are identical to those of any Spectre v3 client.
 
-> **Status:** early development. Derivation and the CLI work and match every v3 test vector, but there's no release yet.
+> **Status:** early, but released. Every v3 test vector passes. Releases before v0.2.0 were named `spectre-go`; see [Upgrading from v0.1.x](#upgrading-from-v01x).
 
 ## Compatibility
 
@@ -23,12 +23,12 @@ Correctness is defined by the official test vectors, which are vendored in [`int
 On Linux or macOS:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/MistakesByDesign/spectre-go/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/MistakesByDesign/ghostly/main/install.sh | sh
 ```
 
-The installer puts `spectre` in `~/.local/bin`, with no sudo. It checks the binary against the release's `SHA256SUMS` and refuses to install on a mismatch. If the GitHub CLI is installed and logged in, it also verifies the build provenance. Set `SPECTRE_VERSION=v0.1.0` to pin a release, or `SPECTRE_INSTALL_DIR` to choose another location. It's a short script, so read [install.sh](install.sh) first if you prefer.
+The installer puts `ghostly` in `~/.local/bin`, with no sudo. It checks the binary against the release's `SHA256SUMS` and refuses to install on a mismatch. If the GitHub CLI is installed and logged in, it also verifies the build provenance. Set `GHOSTLY_VERSION=v0.1.0` to pin a release, or `GHOSTLY_INSTALL_DIR` to choose another location. It's a short script, so read [install.sh](install.sh) first if you prefer.
 
-Or download a release binary for your platform from [Releases](https://github.com/MistakesByDesign/spectre-go/releases) and check it against `SHA256SUMS`:
+Or download a release binary for your platform from [Releases](https://github.com/MistakesByDesign/ghostly/releases) and check it against `SHA256SUMS`:
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
@@ -37,7 +37,7 @@ sha256sum --check --ignore-missing SHA256SUMS
 Every release binary also carries signed build provenance. To confirm it was built from this repository by its release workflow:
 
 ```sh
-gh attestation verify spectre-linux-amd64 --repo MistakesByDesign/spectre-go
+gh attestation verify ghostly-linux-amd64 --repo MistakesByDesign/ghostly
 ```
 
 Success is silent: it prints nothing and exits 0. Add `--format json` to see the signing workflow, tag and commit.
@@ -45,46 +45,54 @@ Success is silent: it prints nothing and exits 0. Add `--format json` to see the
 Or build from source with Go 1.26 or later. The go command fetches the exact toolchain pinned in `go.mod` itself:
 
 ```sh
-go install github.com/MistakesByDesign/spectre-go/cmd/spectre@latest
+go install github.com/MistakesByDesign/ghostly/cmd/ghostly@latest
 ```
 
 Binaries are statically linked and need no runtime dependencies.
 
+### Upgrading from v0.1.x
+
+Up to v0.1.1 the project was called `spectre-go` and the command was `spectre`. Your passwords don't change, because the algorithm is the same. Only the names do:
+
+- Delete the old binary (`rm ~/.local/bin/spectre`), then install with the one-liner above.
+- Rename `SPECTRE_USER` to `GHOSTLY_USER` in your shell profile.
+- To verify a v0.1.x binary's provenance, use `gh attestation verify <file> --owner MistakesByDesign`, since its signature names the old repository.
+
 ## Usage
 
 ```sh
-spectre password github.com              # the password for a site
-spectre login github.com                 # a login name for the site
-spectre answer github.com "first pet"    # the answer to a security question
+ghostly password github.com              # the password for a site
+ghostly login github.com                 # a login name for the site
+ghostly answer github.com "first pet"    # the answer to a security question
 ```
 
 ```
-$ export SPECTRE_USER="Robert Lee Mitchell"
-$ spectre password github.com
+$ export GHOSTLY_USER="Robert Lee Mitchell"
+$ ghostly password github.com
 Primary password:
 Key ID: 98EEF4D1
 <password>
 ```
 
-The result is the only thing written to stdout, so `spectre password github.com | pbcopy` copies just the password. Prompts go to the terminal, and the key ID goes to stderr.
+The result is the only thing written to stdout, so `ghostly password github.com | pbcopy` copies just the password. Prompts go to the terminal, and the key ID goes to stderr.
 
 | Option | |
 |---|---|
-| `-u`, `--user NAME` | user name; defaults to `$SPECTRE_USER`, otherwise you're asked |
+| `-u`, `--user NAME` | user name; defaults to `$GHOSTLY_USER`, otherwise you're asked |
 | `-c`, `--counter N` | increment to replace a site's result, 1 to 4294967294 (default 1) |
 | `-s`, `--style STYLE` | `maximum`, `long`, `medium`, `short`, `basic`, `pin`, `name`, `phrase` |
 | `--password-stdin` | read the primary password from the first line of piped stdin, for scripts (refused when stdin is a terminal, where it would echo) |
 | `-q`, `--quiet` | don't show the key ID |
 
-The key ID is the first 8 hex digits of your user key's fingerprint. Learn yours; if it ever looks unfamiliar, you mistyped the primary password. Options may come before or after the site. `spectre --help` lists everything.
+The key ID is the first 8 hex digits of your user key's fingerprint. Learn yours; if it ever looks unfamiliar, you mistyped the primary password. Options may come before or after the site. `ghostly --help` lists everything.
 
 Exit status: 0 on success, 1 on an error (such as no terminal and no `--password-stdin`), 2 on a usage mistake.
 
 ### Defaults
 
-spectre-go picks the strongest settings by default, which differ from other Spectre clients:
+ghostly picks the strongest settings by default, which differ from other Spectre clients:
 
-| | spectre-go | Other Spectre clients |
+| | ghostly | Other Spectre clients |
 |---|---|---|
 | Password style | `maximum`: 20 characters, symbols included | `long`: 14 pronounceable characters |
 | Algorithm | v3 only | v3 by default; v0–v2 on request |

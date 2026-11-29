@@ -1,6 +1,6 @@
 # The Spectre algorithm, version 3
 
-This is spectre-go's description of the algorithm it implements, written for this repository. It covers v3, the only version spectre-go supports ([ADR 0006](adr/0006-v3-only.md)). Terms follow [GLOSSARY.md](../GLOSSARY.md).
+This is ghostly's description of the algorithm it implements, written for this repository. It covers v3, the only version ghostly supports ([ADR 0006](adr/0006-v3-only.md)). Terms follow [GLOSSARY.md](../GLOSSARY.md).
 
 If this document and the [sources](#sources) ever disagree, the official test vectors win, and the C reference breaks a tie.
 
@@ -55,7 +55,7 @@ key ID   = SHA-256(user key), as uppercase hex
 
 scrypt with these parameters uses 128 · N · r = 32 MiB of memory. This is the deliberately slow, memory-hard step that makes guessing a primary password expensive.
 
-The key ID lets a person recognise their key without exposing it. spectre-go shows its first 8 hex digits.
+The key ID lets a person recognise their key without exposing it. ghostly shows its first 8 hex digits.
 
 ## Step 2: site key
 
@@ -94,7 +94,7 @@ The bytes are read as unsigned (0–255). The order of templates within a style,
 
 ### Styles
 
-| Style | Templates | Example template | spectre-go default for |
+| Style | Templates | Example template | ghostly default for |
 |---|---|---|---|
 | `maximum` | 2 | `anoxxxxxxxxxxxxxxxxx` | passwords |
 | `long` | 21 | `CvcvnoCvcvCvcv` | |
@@ -105,11 +105,11 @@ The bytes are read as unsigned (0–255). The order of templates within a style,
 | `name` | 1 | `cvccvcvcv` | logins |
 | `phrase` | 3 | `cvcc cvc cvccvcv cvc` | answers |
 
-The complete lists, in order, are in [`internal/spectre/templates.go`](../internal/spectre/templates.go), which copies them verbatim from the C reference. Other clients default passwords to `long`. spectre-go defaults to `maximum` ([ADR 0004](adr/0004-secure-defaults.md)).
+The complete lists, in order, are in [`internal/spectre/templates.go`](../internal/spectre/templates.go), which copies them verbatim from the C reference. Other clients default passwords to `long`. ghostly defaults to `maximum` ([ADR 0004](adr/0004-secure-defaults.md)).
 
 ## Worked example
 
-These are the vectors' default inputs (test case `v3`), so every value here is public and checkable. The intermediate values were computed by a model written independently of spectre-go's code, and they reproduce the vector's key ID and result.
+These are the vectors' default inputs (test case `v3`), so every value here is public and checkable. The intermediate values were computed by a model written independently of ghostly's code, and they reproduce the vector's key ID and result.
 
 | Input | Value |
 |---|---|
@@ -134,7 +134,7 @@ These are the vectors' default inputs (test case `v3`), so every value here is p
 c3480f6dc2671ccee6f0c085e6e24020c3a6aff2367bd9f23ac2cd68a84a5fc2
 ```
 
-**Key ID:** `98EEF4D1DF46D849574A82A03C3177056B15DFFCA29BB3899DE4628453675302` (spectre-go shows `98EEF4D1`).
+**Key ID:** `98EEF4D1DF46D849574A82A03C3177056B15DFFCA29BB3899DE4628453675302` (ghostly shows `98EEF4D1`).
 
 **Site-key salt** (44 bytes) is the scope, then length 11, then the site, then counter 1:
 
@@ -174,13 +174,13 @@ e90de236c69488dc45125d9d636f1b799579e9025fe16ce9987a344685c4b9e5
 
 **Result:** `ReqoCenuXonu1?`, the vector's expected password.
 
-## Where spectre-go differs from other clients
+## Where ghostly differs from other clients
 
 Only in what it offers. Every result it produces is byte-for-byte what any v3 client gives for the same inputs.
 
 - **v3 only.** Versions 0–2, which encode name lengths differently, aren't supported ([ADR 0006](adr/0006-v3-only.md)).
 - **Stronger default style** for passwords: `maximum`, not `long` ([ADR 0004](adr/0004-secure-defaults.md)).
-- **No one-time codes.** Upstream treats counter 0 as a five-minute time window; spectre-go's counters start at 1 ([ADR 0005](adr/0005-no-one-time-codes.md)).
+- **No one-time codes.** Upstream treats counter 0 as a five-minute time window; ghostly's counters start at 1 ([ADR 0005](adr/0005-no-one-time-codes.md)).
 - **No stored state.** Upstream's user files and stored ("personal") passwords are out of scope.
 
 ## Sources

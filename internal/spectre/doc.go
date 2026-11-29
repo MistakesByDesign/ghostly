@@ -1,4 +1,4 @@
-// Copyright (C) 2026 The spectre-go authors.
+// Copyright (C) 2026 The ghostly authors.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Package spectre implements version 3 of the Spectre password derivation

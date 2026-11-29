@@ -53,7 +53,7 @@ _Avoid_: key hash, identicon
 ### Internal
 
 **Algorithm version**:
-Upstream's numbering for revisions of how names are encoded into salts, v0–v3. spectre-go implements only v3, so the term appears only when comparing with other clients.
+Upstream's numbering for revisions of how names are encoded into salts, v0–v3. ghostly implements only v3, so the term appears only when comparing with other clients.
 _Avoid_: revision, protocol
 
 **User key**:

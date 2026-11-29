@@ -1,4 +1,4 @@
-// Copyright (C) 2026 The spectre-go authors.
+// Copyright (C) 2026 The ghostly authors.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 package spectre_test
@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/MistakesByDesign/spectre-go/internal/spectre"
+	"github.com/MistakesByDesign/ghostly/internal/spectre"
 )
 
 // vectorKind classifies a test-vector case.
@@ -22,14 +22,14 @@ const (
 	derivation vectorKind = iota
 	// abstract cases only supply defaults for other cases.
 	abstract
-	// legacy cases use algorithm versions 0–2, which spectre-go doesn't
+	// legacy cases use algorithm versions 0–2, which ghostly doesn't
 	// support (ADR 0006).
 	legacy
 	// userFile cases round-trip upstream's .mpsites/.mpjson user files.
-	// spectre-go stores nothing, so they are out of scope.
+	// ghostly stores nothing, so they are out of scope.
 	userFile
 	// stored cases encrypt a user-chosen password ("Personal" type).
-	// spectre-go stores nothing, so they are out of scope.
+	// ghostly stores nothing, so they are out of scope.
 	stored
 )
 

@@ -37,3 +37,17 @@ Renovate auto-merges dependency updates once they are 3 days old and `check` pas
 ## Git
 
 Follow the branch, commit and worktree workflow in `CONTRIBUTING.md`. Work on a `<type>/<slug>` branch from `main`, and land changes on `main` only through a PR.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in this repo's GitHub Issues, via `gh`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default roles, each label named after its role (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

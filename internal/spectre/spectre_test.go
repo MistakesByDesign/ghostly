@@ -22,7 +22,7 @@ const (
 )
 
 var testKey = sync.OnceValues(func() (*spectre.UserKey, error) {
-	return spectre.NewUserKey(testUserName, testPassword, spectre.V3)
+	return spectre.NewUserKey(testUserName, testPassword)
 })
 
 func mustTestKey(t *testing.T) *spectre.UserKey {
@@ -67,7 +67,7 @@ func TestNewUserKeyRejectsEmptyInput(t *testing.T) {
 		{"empty primary password", testUserName, ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, err := spectre.NewUserKey(tt.userName, tt.password, spectre.V3); err == nil {
+			if _, err := spectre.NewUserKey(tt.userName, tt.password); err == nil {
 				t.Error("got nil error")
 			}
 		})

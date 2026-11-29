@@ -12,7 +12,7 @@ import (
 	"golang.org/x/crypto/scrypt"
 )
 
-// scrypt cost parameters, identical in every algorithm version. They cost
+// scrypt cost parameters. They cost
 // about 32 MiB of memory per user key, by design.
 const (
 	scryptN      = 32768
@@ -33,16 +33,11 @@ type UserKey struct {
 }
 
 type userKeySecret struct {
-	version Version
-	key     [userKeyBytes]byte
+	key [userKeyBytes]byte
 }
 
-// NewUserKey derives the user key for userName and primaryPassword under
-// algorithm version v.
-func NewUserKey(userName, primaryPassword string, v Version) (*UserKey, error) {
-	if v != V3 {
-		return nil, ErrNotImplemented
-	}
+// NewUserKey derives the user key for userName and primaryPassword.
+func NewUserKey(userName, primaryPassword string) (*UserKey, error) {
 	if userName == "" || primaryPassword == "" {
 		return nil, ErrEmptyInput
 	}
@@ -55,7 +50,7 @@ func NewUserKey(userName, primaryPassword string, v Version) (*UserKey, error) {
 	if err != nil {
 		return nil, err
 	}
-	secret := &userKeySecret{version: v}
+	secret := &userKeySecret{}
 	copy(secret.key[:], derived)
 	clear(derived)
 	return &UserKey{secret: secret}, nil

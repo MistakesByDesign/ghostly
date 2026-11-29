@@ -5,22 +5,6 @@ package spectre
 
 import "errors"
 
-// Version is a Spectre algorithm version. Each version fixes how names are
-// encoded into salts; older versions exist only to reproduce results created
-// with them.
-type Version int
-
-// Algorithm versions.
-const (
-	V0 Version = iota
-	V1
-	V2
-	V3
-
-	// Latest is the current algorithm version.
-	Latest = V3
-)
-
 // Style is the shape of a derived result. The zero value selects the default
 // style for the kind of result: Maximum for passwords, Name for logins and
 // Phrase for answers.
@@ -51,8 +35,6 @@ type Options struct {
 
 // Errors. None of them carry user input, so they are safe to log.
 var (
-	// ErrNotImplemented is returned for algorithm versions not yet built.
-	ErrNotImplemented = errors.New("spectre: algorithm version not implemented")
 	// ErrNoKey is returned when deriving from a UserKey that wasn't made by
 	// NewUserKey.
 	ErrNoKey = errors.New("spectre: user key not initialized; use NewUserKey")

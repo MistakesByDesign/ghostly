@@ -10,7 +10,7 @@
 | Path | Contents |
 |---|---|
 | `cmd/spectre/` | The CLI: flag parsing, terminal I/O, exit codes. It stays thin. |
-| `internal/spectre/` | The algorithm, versions v0–v3. It has no I/O and imports nothing outside the standard library and `golang.org/x`. |
+| `internal/spectre/` | The algorithm (v3 only, see ADR 0006). It has no I/O and imports nothing outside the standard library and `golang.org/x`. |
 | `internal/spectre/testdata/` | The vendored official test vectors and their provenance. |
 | `docs/adr/` | Architecture decision records. |
 | `docs/research/` | Background research with sources, dated. Treat it as a snapshot, not a spec. |
@@ -19,15 +19,15 @@ The layout follows [go.dev/doc/modules/layout](https://go.dev/doc/modules/layout
 
 ## Making a change
 
-1. **Branch from `main`.** Use one topic branch per change, named `<type>/<slug>`, where the type is `feat`, `fix`, `test`, `build`, `docs` or `refactor`. For example: `feat/v3-derivation`, `fix/v1-counter`.
+1. **Branch from `main`.** Use one topic branch per change, named `<type>/<slug>`, where the type is `feat`, `fix`, `test`, `build`, `docs` or `refactor`. For example: `feat/v3-derivation`, `fix/answer-question`.
 2. **Test first.** Derivation changes start with a failing test driven by the vectors. A change to `internal/spectre/` is done when every vector passes.
 3. **Commit small and green.** Each commit passes `make check` on its own. Write the subject in the imperative, about 50 characters, then a blank line and a body wrapped at 72 characters that explains why.
 4. **Open a PR against `main`.** CI runs `make check` and `make dist`. `main` is protected: changes land only through a PR with green CI, and nothing is pushed to it directly.
 5. **Review.** Derivation changes need a reviewer to confirm vector coverage and to confirm that secrets stay out of logs, errors and test output.
 
-### Version quirks are features
+### The encoding is the contract
 
-Algorithm versions differ in small, deliberate ways, such as how name lengths are counted and v0's seed derivation. Passwords derived under every version are still in use, so a quirk is never "fixed". The rules are in [`.claude/rules/algorithm.md`](.claude/rules/algorithm.md), which is written for agents but just as accurate for people.
+Every byte of every salt is fixed by the reference implementation: length prefixes, integer encoding, scopes, template order. Users already depend on each of them, so "tidying" one changes everyone's passwords. The rules are in [`.claude/rules/algorithm.md`](.claude/rules/algorithm.md), which is written for agents but just as accurate for people.
 
 ### Secrets
 
@@ -41,7 +41,7 @@ This repo is set up for agent-assisted development. The shared configuration is 
 |---|---|
 | [`CLAUDE.md`](CLAUDE.md) | Project instructions loaded every session |
 | [`.claude/settings.json`](.claude/settings.json) | Permission allowlist, `ask` on `git push`, a gofmt-on-edit hook, worktree base, enabled plugins |
-| [`.claude/rules/algorithm.md`](.claude/rules/algorithm.md) | Version-quirk rules, loaded only when working in `internal/spectre/` |
+| [`.claude/rules/algorithm.md`](.claude/rules/algorithm.md) | Encoding rules, loaded only when working in `internal/spectre/` |
 | [`.claude/skills/verify/`](.claude/skills/verify/SKILL.md) | The repo's definition of "verified": `make check` and `make dist` |
 | [`.claude/agents/vector-reviewer.md`](.claude/agents/vector-reviewer.md) | Read-only reviewer for derivation diffs |
 

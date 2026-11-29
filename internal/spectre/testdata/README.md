@@ -1,6 +1,6 @@
 # Test vectors
 
-`spectre_tests.xml` is the official Spectre test-vector file. It's copied unmodified from the reference CLI and is licensed GPL-3.0-or-later, like this repo.
+`spectre_tests.xml` is the official Spectre test-vector file. It's copied unmodified from the reference CLI and is licensed GPL-3.0-or-later, like this repo. The harness runs only its v3 derivation cases; the rest (v0–v2, user files, stored passwords) are counted and skipped as out of scope.
 
 | | |
 |---|---|

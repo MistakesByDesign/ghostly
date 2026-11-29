@@ -13,20 +13,18 @@ import (
 	"github.com/MistakesByDesign/spectre-go/internal/spectre"
 )
 
-// implemented lists the algorithm versions whose vectors must pass. Adding a
-// version here is the red step for that version; until then its vectors are
-// skipped and counted by TestVectorFile.
-var implemented = map[spectre.Version]bool{spectre.V3: true}
-
 // vectorKind classifies a test-vector case.
 type vectorKind int
 
 const (
-	// derivation cases derive a result from user name, primary password and
-	// site. They are the ones this package must pass.
+	// derivation cases derive a v3 result from user name, primary password
+	// and site. They are the ones this package must pass.
 	derivation vectorKind = iota
 	// abstract cases only supply defaults for other cases.
 	abstract
+	// legacy cases use algorithm versions 0–2, which spectre-go doesn't
+	// support (ADR 0006).
+	legacy
 	// userFile cases round-trip upstream's .mpsites/.mpjson user files.
 	// spectre-go stores nothing, so they are out of scope.
 	userFile
@@ -46,6 +44,8 @@ func (v vector) kind() vectorKind {
 	switch {
 	case v.fields["algorithm"] == "-1":
 		return abstract
+	case v.fields["algorithm"] != "3":
+		return legacy
 	case v.fields["format"] != "none":
 		return userFile
 	case v.fields["resultType"] == "Personal":
@@ -124,22 +124,13 @@ func TestVectorFile(t *testing.T) {
 	vectors := loadVectors(t)
 
 	counts := map[vectorKind]int{}
-	perVersion := map[string]int{}
 	for _, v := range vectors {
 		counts[v.kind()]++
-		if v.kind() == derivation {
-			perVersion[v.fields["algorithm"]]++
-		}
 	}
-	want := map[vectorKind]int{derivation: 60, abstract: 1, userFile: 171, stored: 8}
+	want := map[vectorKind]int{derivation: 15, abstract: 1, legacy: 144, userFile: 78, stored: 2}
 	for k, n := range want {
 		if counts[k] != n {
 			t.Errorf("kind %d: got %d cases, want %d", k, counts[k], n)
-		}
-	}
-	for _, version := range []string{"0", "1", "2", "3"} {
-		if perVersion[version] != 15 {
-			t.Errorf("v%s: got %d derivation cases, want 15", version, perVersion[version])
 		}
 	}
 
@@ -164,14 +155,6 @@ func TestVectorFile(t *testing.T) {
 			t.Errorf("v3.%s = %q, want %q", field, got, value)
 		}
 	}
-
-	skipped := 0
-	for version, n := range perVersion {
-		if v, _ := strconv.Atoi(version); !implemented[spectre.Version(v)] {
-			skipped += n
-		}
-	}
-	t.Logf("derivation cases: %d run, %d skipped (version not implemented)", counts[derivation]-skipped, skipped)
 }
 
 // TestVectors derives every derivation case through the public API and
@@ -183,16 +166,7 @@ func TestVectors(t *testing.T) {
 		}
 		t.Run(v.id, func(t *testing.T) {
 			f := v.fields
-			n, err := strconv.Atoi(f["algorithm"])
-			if err != nil {
-				t.Fatalf("algorithm %q: %v", f["algorithm"], err)
-			}
-			version := spectre.Version(n)
-			if !implemented[version] {
-				t.Skipf("v%d not implemented", n)
-			}
-
-			key, err := spectre.NewUserKey(f["userName"], f["userSecret"], version)
+			key, err := spectre.NewUserKey(f["userName"], f["userSecret"])
 			if err != nil {
 				t.Fatalf("NewUserKey: %v", err)
 			}

@@ -53,7 +53,7 @@ _Avoid_: key hash, identicon
 ### Internal
 
 **Algorithm version**:
-One of v0–v3. Each version fixes how names are encoded into salts. v3 is current. The older versions exist only to reproduce results created with them.
+Upstream's numbering for revisions of how names are encoded into salts, v0–v3. spectre-go implements only v3, so the term appears only when comparing with other clients.
 _Avoid_: revision, protocol
 
 **User key**:

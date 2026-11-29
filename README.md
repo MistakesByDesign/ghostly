@@ -40,7 +40,9 @@ Every release binary also carries signed build provenance. To confirm it was bui
 gh attestation verify spectre-linux-amd64 --repo MistakesByDesign/spectre-go
 ```
 
-Or build from source with Go 1.26 or later:
+Success is silent: it prints nothing and exits 0. Add `--format json` to see the signing workflow, tag and commit.
+
+Or build from source with Go 1.26 or later. The go command fetches the exact toolchain pinned in `go.mod` itself:
 
 ```sh
 go install github.com/MistakesByDesign/spectre-go/cmd/spectre@latest

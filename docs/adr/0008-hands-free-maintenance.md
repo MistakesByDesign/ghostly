@@ -11,5 +11,11 @@ Releases stay a deliberate step. Pushing a `v*` tag runs the checks again, build
 
 ## Consequences
 
-- This relies on repository settings that live outside the code: the Renovate GitHub App installed, "Allow auto-merge" switched on, and a ruleset on `main` that requires a PR and the `check` status. Without the ruleset, auto-merge would merge untested changes.
+- This relies on repository settings that live outside the code:
+  - the Renovate GitHub App installed;
+  - "Allow auto-merge" switched on;
+  - a ruleset on `main` requiring a PR and the `check` status (without it, auto-merge would merge untested changes);
+  - a `release tags` ruleset that stops `v*` tags being deleted or moved;
+  - immutable releases, so published binaries and `SHA256SUMS` can't be replaced;
+  - Dependabot alerts on (its security-update PRs off), which Renovate uses for vulnerability-driven updates.
 - Anyone can check a release binary's origin with `gh attestation verify <file> --repo MistakesByDesign/spectre-go`.

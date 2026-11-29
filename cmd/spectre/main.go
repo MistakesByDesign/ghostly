@@ -13,9 +13,6 @@ import (
 	xterm "golang.org/x/term"
 )
 
-// version is set at build time with -ldflags "-X main.version=...".
-var version = "dev"
-
 func main() {
 	var term terminal
 	if t, err := openTTY(); err == nil {

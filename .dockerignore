@@ -1,0 +1,7 @@
+.git
+.github
+.claude
+dist
+docs
+*.md
+!internal/**/testdata/**

@@ -18,6 +18,7 @@ func main() {
 	if t, err := openTTY(); err == nil {
 		term = t
 	}
-	stdin := input{os.Stdin, xterm.IsTerminal(int(os.Stdin.Fd()))} //nolint:gosec // file descriptors fit in an int
-	os.Exit(run(os.Args[1:], os.Getenv, term, stdin, os.Stdout, os.Stderr))
+	stdin := input{os.Stdin, xterm.IsTerminal(int(os.Stdin.Fd()))}     //nolint:gosec // file descriptors fit in an int
+	stdout := output{os.Stdout, xterm.IsTerminal(int(os.Stdout.Fd()))} //nolint:gosec // file descriptors fit in an int
+	os.Exit(run(os.Args[1:], os.Getenv, term, stdin, stdout, os.Stderr))
 }

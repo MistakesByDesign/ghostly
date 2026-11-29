@@ -13,6 +13,7 @@ The goal is output identical, byte for byte, to the [reference implementation](h
 - algorithm version 3, which every current Spectre client uses (versions 0–2, from before 2015, aren't supported)
 - every template type: Maximum, Long, Medium, Short, Basic, PIN, Name and Phrase
 - passwords, logins and security-question answers
+- derived keys: raw cryptographic keys of 128 to 512 bits, upstream's "key" result type
 
 The defaults are deliberately stronger than upstream's (see [Defaults](#defaults)).
 
@@ -64,6 +65,7 @@ Up to v0.1.1 the project was called `spectre-go` and the command was `spectre`. 
 ghostly password github.com              # the password for a site
 ghostly login github.com                 # a login name for the site
 ghostly answer github.com "first pet"    # the answer to a security question
+ghostly key example.com ssh > ssh.key    # a raw 512-bit key; "ssh" is an optional label
 ```
 
 ```
@@ -81,8 +83,12 @@ The result is the only thing written to stdout, so `ghostly password github.com 
 | `-u`, `--user NAME` | user name; defaults to `$GHOSTLY_USER`, otherwise you're asked |
 | `-c`, `--counter N` | increment to replace a site's result, 1 to 4294967294 (default 1) |
 | `-s`, `--style STYLE` | `maximum`, `long`, `medium`, `short`, `basic`, `pin`, `name`, `phrase` |
+| `--bits N` | key size for `key`: 128 to 512, in multiples of 8 (default 512) |
+| `--base64` | print a key as base64 text, the way other Spectre clients show it, instead of raw bytes |
 | `--password-stdin` | read the primary password from the first line of piped stdin, for scripts (refused when stdin is a terminal, where it would echo) |
 | `-q`, `--quiet` | don't show the key ID |
+
+`ghostly key` writes raw bytes with no newline, for files and pipes (`ghostly key example.com backup > backup.key`). It refuses to write them to a terminal; use `--base64` there. With no label, the key is the one any Spectre v3 client derives for the site, and each label gives a separate key. Different `--bits` sizes give unrelated keys, not truncations of one another.
 
 The key ID is the first 8 hex digits of your user key's fingerprint. Learn yours; if it ever looks unfamiliar, you mistyped the primary password. Options may come before or after the site. `ghostly --help` lists everything.
 

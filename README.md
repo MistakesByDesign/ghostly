@@ -20,7 +20,15 @@ Correctness is defined by the official test vectors, which are vendored in [`int
 
 ## Install
 
-Download a release binary for your platform from [Releases](https://github.com/MistakesByDesign/spectre-go/releases) and check it against `SHA256SUMS`:
+On Linux or macOS:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/MistakesByDesign/spectre-go/main/install.sh | sh
+```
+
+The installer puts `spectre` in `~/.local/bin`, with no sudo. It checks the binary against the release's `SHA256SUMS` and refuses to install on a mismatch. If the GitHub CLI is installed and logged in, it also verifies the build provenance. Set `SPECTRE_VERSION=v0.1.0` to pin a release, or `SPECTRE_INSTALL_DIR` to choose another location. It's a short script, so read [install.sh](install.sh) first if you prefer.
+
+Or download a release binary for your platform from [Releases](https://github.com/MistakesByDesign/spectre-go/releases) and check it against `SHA256SUMS`:
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
@@ -106,6 +114,7 @@ The only prerequisite is Go. `go.mod` pins the toolchain, and the go command fet
 |---|---|
 | `make check` | vet, tests (including the vectors), lint and vulnerability scan |
 | `make dist` | static binaries for Linux, macOS and Windows (amd64 and arm64), plus `SHA256SUMS`, in `dist/` |
+| `make install-test` | runs `install.sh` against `dist/`, checking it installs a good build and refuses a tampered one |
 
 Pushing a tag such as `v0.1.0` publishes a release: binaries, `SHA256SUMS` and provenance. Dependency updates arrive through Renovate and merge themselves once they're 3 days old and CI passes ([ADR 0008](docs/adr/0008-hands-free-maintenance.md)).
 

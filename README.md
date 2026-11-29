@@ -89,7 +89,7 @@ site key = HMAC-SHA-256(user key, scope ‖ len(site name) ‖ site name ‖ cou
 password = render(template[site key[0]], site key[1:])
 ```
 
-See the [algorithm description](https://spectre.app/blog/2018-01-06-algorithm/) and, for the exact byte encodings, the C reference.
+The full specification, with byte encodings and a worked example, is in [docs/algorithm.md](docs/algorithm.md).
 
 ## Security notes
 

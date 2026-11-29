@@ -5,7 +5,7 @@ paths:
 
 # Spectre algorithm rules
 
-The C reference (`gitlab.com/spectre.app/api`, `c/spectre-algorithm_v0.c` to `_v3.c` and `c/spectre-types.c`) is the spec. The vectors in `testdata/spectre_tests.xml` are the acceptance test. Background is in `docs/research/go-cli-project-conventions.md` §5.
+The C reference (`gitlab.com/spectre.app/api`, `c/spectre-algorithm_v0.c` to `_v3.c` and `c/spectre-types.c`) is the spec. The vectors in `testdata/spectre_tests.xml` are the acceptance test. The full specification, with a worked example, is in `docs/algorithm.md`; keep it in step with any change here.
 
 - **Version:** only algorithm v3 is supported (ADR 0006). Don't add v0–v2 code paths or a version parameter.
 - **Derivation:** scrypt N=32768, r=8, p=2, 64-byte user key; site key = HMAC-SHA-256 keyed with the full user key. Integers are uint32 big-endian, and strings carry no NUL terminator. The context segment is appended only when the context is non-empty.

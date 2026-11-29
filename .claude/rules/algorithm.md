@@ -13,6 +13,6 @@ The C reference (`gitlab.com/spectre.app/api`, `c/spectre-algorithm_v0.c` to `_v
   - v2: byte length for the site name and context; the user name is still a character count.
   - v3: byte length for everything.
 - **v0 seed quirk:** each site-key byte `b` becomes a 16-bit seed, `b<<8` when `b < 0x80`, else `(b<<8)|0xFF`. That's the C reference's signed char, sign-extended and then byte-swapped. Template and character indices use `seed % len`. Implement it as a named function with a comment; v1+ indexes by the plain unsigned byte.
-- **Counters:** 0 means one-time code (a 300 s time window). The maximum valid counter is 2³²−2, and 2³²−1 is rejected, matching upstream's current vectors.
+- **Counters:** valid counters run from 1 to 2³²−2, and 2³²−1 is rejected, matching upstream's current vectors. Upstream's counter-0 one-time codes are deliberately unsupported (ADR 0005). A zero `Options.Counter` means "not set" (counter 1), never a counter value.
 - The code structure doesn't have to mirror the C reference. Model it for clarity, but make each version quirk explicit and named, never folded away. A refactor has to keep every vector green.
 - Upstream identifiers (`userSecret`, `keyCounter`, `keyContext`, `keyPurpose`) belong only in the vector parser. Everywhere else, use the `GLOSSARY.md` terms.

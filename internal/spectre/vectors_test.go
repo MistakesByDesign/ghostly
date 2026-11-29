@@ -16,7 +16,7 @@ import (
 // implemented lists the algorithm versions whose vectors must pass. Adding a
 // version here is the red step for that version; until then its vectors are
 // skipped and counted by TestVectorFile.
-var implemented = map[spectre.Version]bool{}
+var implemented = map[spectre.Version]bool{spectre.V3: true}
 
 // vectorKind classifies a test-vector case.
 type vectorKind int

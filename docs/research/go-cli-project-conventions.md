@@ -1,6 +1,11 @@
 # Go CLI project conventions for spectre-go (research, 2026-11-29)
 
-> Snapshot research (2026-11-29). Versions and counts here go stale; the repo's config and ADRs are authoritative.
+> **Dated background (2026-11-29), superseded in parts.** Where it disagrees with the repo, the repo wins:
+> - **Build:** Docker (§2, §6) → plain Go and the `Makefile` (ADR 0007).
+> - **CLI:** mirroring the reference CLI's flags (§3) → verbs (ADR 0003).
+> - **Versions:** v0–v3 → v3 only (ADR 0006). The v0–v2 rules stay in §5.6 for that ADR.
+> - **Name:** `spectre-go`, binary `spectre` → ghostly (ADR 0009).
+> - **Algorithm parameters, scopes and templates:** §5.3–5.5 → [`docs/algorithm.md`](../algorithm.md).
 
 Research date: 2026-11-29. Sources were fetched on that date, and every claim cites the URL it came from. "Verified" means the claim was checked by downloading the source or running code. Anything I could not check is marked **(unverified)** and listed in the last section.
 
@@ -167,49 +172,9 @@ Mirroring these flags lets you reuse the 201 `spectre_expect` cases in `spectre-
 - In that same audit commit, the counter-ceiling cases changed from `4294967295` to `4294967294`. The reference now reserves `UINT32_MAX` as an error sentinel (`SpectreCounterLast = UINT32_MAX - 1`, `c/spectre-types.h`). Reject counter 2³²−1 to match.
 - Counter `0` is `SpectreCounterTOTP`. The reference replaces it with `(time/300)*300` (`Spectre_otp_window 5*60`, in each `_vN.c`). No vector covers it.
 
-### 5.3 Parameters (identical in all four versions)
-- scrypt `N = 32768`, `r = 8`, `p = 2`, `dkLen = 64`. These are `#define Spectre_N 32768LU / Spectre_r 8U / Spectre_p 2U` in each of `c/spectre-algorithm_v0.c`…`_v3.c`, and `bytes[512 / 8]` in `SpectreUserKey` in `c/spectre-types.h`. They match the blog spec. Memory use is 128·N·r = 32 MiB, and Python's `hashlib.scrypt` needs `maxmem` above its 32 MiB default.
-- Password input = the user secret's UTF-8 bytes.
-- `userKeySalt = scope ‖ uint32_be(len(userName)) ‖ userName`.
-- Site key = `HMAC-SHA-256(key = full 64-byte userKey, msg = scope ‖ uint32_be(len(siteName)) ‖ siteName ‖ uint32_be(counter) [‖ uint32_be(len(context)) ‖ context])`.
-  - The context part is appended only when the context is non-empty. Empty is normalized to NULL in `spectre_site_key` in `c/spectre-algorithm.c`.
-  - Integers are big-endian (`spectre_uint32` in `c/spectre-util.c`). Strings are pushed without a NUL terminator (`spectre_buf_push_str`).
-- `keyID = SHA-256(userKey)` (`spectre_id_buf`).
+### 5.3–5.5 Parameters, key scopes, templates and character classes
 
-### 5.4 Key scopes (`spectre_purpose_scope`, `c/spectre-types.c`)
-- Authentication: `com.lyndir.masterpassword`. This scope is always used for the user key.
-- Identification: `com.lyndir.masterpassword.login`
-- Recovery: `com.lyndir.masterpassword.answer`
-
-### 5.5 Templates (`spectre_type_templates`) and character classes (`spectre_class_characters`), `c/spectre-types.c`
-- **Maximum** (`x`): `anoxxxxxxxxxxxxxxxxx`, `axxxxxxxxxxxxxxxxxno`
-- **Long** (`l`, default): 21 templates.
-  - `CvcvnoCvcvCvcv CvcvCvcvnoCvcv CvcvCvcvCvcvno`
-  - `CvccnoCvcvCvcv CvccCvcvnoCvcv CvccCvcvCvcvno`
-  - `CvcvnoCvccCvcv CvcvCvccnoCvcv CvcvCvccCvcvno`
-  - `CvcvnoCvcvCvcc CvcvCvcvnoCvcc CvcvCvcvCvccno`
-  - `CvccnoCvccCvcv CvccCvccnoCvcv CvccCvccCvcvno`
-  - `CvcvnoCvccCvcc CvcvCvccnoCvcc CvcvCvccCvccno`
-  - `CvccnoCvcvCvcc CvccCvcvnoCvcc CvccCvcvCvccno`
-- **Medium** (`m`): `CvcnoCvc`, `CvcCvcno`
-- **Short** (`s`): `Cvcn`
-- **Basic** (`b`): `aaanaaan`, `aannaaan`, `aaannaaa`
-- **PIN** (`i`): `nnnn`
-- **Name** (`n`, default for Identification): `cvccvcvcv`
-- **Phrase** (`p`, default for Recovery): `cvcc cvc cvccvcv cvc`, `cvc cvccvcvcv cvcv`, `cv cvccv cvc cvcvccv`
-- **Character classes:**
-  - `V` `AEIOU`
-  - `C` `BCDFGHJKLMNPQRSTVWXYZ`
-  - `v` `aeiou`
-  - `c` `bcdfghjklmnpqrstvwxyz`
-  - `A` `AEIOUBCDFGHJKLMNPQRSTVWXYZ`
-  - `a` `AEIOUaeiouBCDFGHJKLMNPQRSTVWXYZbcdfghjklmnpqrstvwxyz`
-  - `n` `0123456789`
-  - `o` ``@&%?,=[]_:-+*$#!'^~;()/.``
-  - `x` `AEIOUaeiouBCDFGHJKLMNPQRSTVWXYZbcdfghjklmnpqrstvwxyz0123456789!@#$%^&*()`
-  - `' '` is a literal space
-- **Rendering (v1+):** `template = templates[siteKey[0] % len]`, then `pw[i] = class[siteKey[i+1] % len(class)]`.
-- **Result type codes** (`c/spectre-types.h`): class Template = `1<<4`, so Maximum is 0x10, Long 0x11, Medium 0x12, Short 0x13, Basic 0x14, PIN 0x15, Name 0x1E, Phrase 0x1F. Stateful Personal and Device and Derive Key are separate classes.
+Moved to [`docs/algorithm.md`](../algorithm.md), where tests keep them in step with the code.
 
 ### 5.6 Version differences (the quirks to keep)
 

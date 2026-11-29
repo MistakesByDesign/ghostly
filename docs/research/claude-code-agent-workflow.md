@@ -1,6 +1,10 @@
 # Agent-based development with Claude Code: workflow for spectre-go
 
-> Snapshot research (2026-11-29). Versions and counts here go stale; the repo's config and ADRs are authoritative.
+> **Dated background (2026-11-29), superseded in parts.** Where it disagrees with the repo, the repo wins:
+> - **Build:** Docker, `.dockerignore` and Docker forms of checks → plain Go (ADR 0007).
+> - **Review:** `vector-reviewer` → `.claude/agents/reviewer.md`, applying `CODING_STANDARDS.md`.
+> - **Name:** `spectre-go` → ghostly (ADR 0009).
+> - **Versions and counts:** go stale; the repo's config is authoritative.
 
 Researched 2026-11-29 against the live Claude Code docs (code.claude.com, which now carries the docs that used to be at docs.anthropic.com), the `anthropics/*` GitHub repos, the claude.com plugin directory, and git-scm.com. Docs version references (v2.1.x) are the ones the pages cite. Star and install counts are as of the research date.
 

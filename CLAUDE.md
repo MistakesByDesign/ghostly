@@ -8,7 +8,7 @@ An unofficial Go port of the Spectre password algorithm (formerly Master Passwor
 
 The product, its binary and its repo are called **ghostly**. The algorithm it implements keeps the name **Spectre**: `internal/spectre`, `docs/algorithm.md` and the vectors (ADR 0009). Use "Spectre" only for the algorithm and other Spectre clients.
 
-Terms are defined in `GLOSSARY.md`; use them in code, tests and prose. Internal terms (purpose, scope, template) stay out of the CLI and its messages. Decisions are recorded in `docs/adr/`. Use the `domain-modeling` skill when a term or decision changes.
+Use the `GLOSSARY.md` terms in code, tests and prose; internal terms (purpose, scope, template) stay out of the CLI and its messages. Use the `domain-modeling` skill when a term or decision changes.
 
 ## Commands
 

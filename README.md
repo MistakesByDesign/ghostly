@@ -4,7 +4,7 @@ An **unofficial** Go port of the [Spectre](https://spectre.app) password algorit
 
 Spectre doesn't store passwords; it derives them. Give it your name, your primary password and a site name, and it computes the same site password on any machine, every time. Nothing is saved or synced.
 
-> **Status:** early development. Password derivation isn't implemented yet.
+> **Status:** early development. Derivation and the CLI work and match every v3 test vector, but there's no release yet.
 
 ## Compatibility
 
@@ -36,15 +36,33 @@ Binaries are statically linked and need no runtime dependencies.
 
 ## Usage
 
-_Planned interface; not implemented yet._
-
 ```sh
 spectre password github.com              # the password for a site
 spectre login github.com                 # a login name for the site
 spectre answer github.com "first pet"    # the answer to a security question
 ```
 
-You're asked for your user name and primary password, which is read without echo. A short key ID is shown so you can spot a typo. Options include `--counter` to replace a site's password, `--style` to choose its shape.
+```
+$ export SPECTRE_USER="Robert Lee Mitchell"
+$ spectre password github.com
+Primary password:
+Key ID: 98EEF4D1
+<password>
+```
+
+The result is the only thing written to stdout, so `spectre password github.com | pbcopy` copies just the password. Prompts go to the terminal, and the key ID goes to stderr.
+
+| Option | |
+|---|---|
+| `-u`, `--user NAME` | user name; defaults to `$SPECTRE_USER`, otherwise you're asked |
+| `-c`, `--counter N` | increment to replace a site's result, 1 to 4294967294 (default 1) |
+| `-s`, `--style STYLE` | `maximum`, `long`, `medium`, `short`, `basic`, `pin`, `name`, `phrase` |
+| `--password-stdin` | read the primary password from the first line of piped stdin, for scripts (refused when stdin is a terminal, where it would echo) |
+| `-q`, `--quiet` | don't show the key ID |
+
+The key ID is the first 8 hex digits of your user key's fingerprint. Learn yours; if it ever looks unfamiliar, you mistyped the primary password. Options may come before or after the site. `spectre --help` lists everything.
+
+Exit status: 0 on success, 1 on an error (such as no terminal and no `--password-stdin`), 2 on a usage mistake.
 
 ### Defaults
 

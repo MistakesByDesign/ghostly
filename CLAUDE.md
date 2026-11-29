@@ -12,6 +12,7 @@ Terms are defined in `GLOSSARY.md`; use them in code, tests and prose. Internal 
 
 - `make check`: vet, tests, lint and govulncheck. This is the gate every change passes, and it is exactly what CI runs.
 - `make dist`: static cross-compiled binaries and `SHA256SUMS` in `dist/`.
+- `make install-test`: `install.sh` against `dist/`, over local HTTP. CI runs it. `make lint` runs shellcheck on `install.sh` when shellcheck is installed.
 - `go test ./internal/spectre -run <TestName>`: one test.
 
 Run the `verify` skill before every commit.

@@ -20,10 +20,16 @@ Correctness is defined by the official test vectors, which are vendored in [`int
 
 ## Install
 
-Download a release binary for your platform and check it against `SHA256SUMS`:
+Download a release binary for your platform from [Releases](https://github.com/MistakesByDesign/spectre-go/releases) and check it against `SHA256SUMS`:
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
+```
+
+Every release binary also carries signed build provenance. To confirm it was built from this repository by its release workflow:
+
+```sh
+gh attestation verify spectre-linux-amd64 --repo MistakesByDesign/spectre-go
 ```
 
 Or build from source with Go 1.26 or later:
@@ -94,14 +100,14 @@ See the [algorithm description](https://spectre.app/blog/2018-01-06-algorithm/) 
 
 ## Building
 
-The only prerequisite is Docker with BuildKit. The `Makefile` wraps the `Dockerfile` stages:
+The only prerequisite is Go. `go.mod` pins the toolchain, and the go command fetches it automatically. CI and releases run these same targets:
 
 | Command | What it does |
 |---|---|
 | `make check` | vet, tests (including the vectors), lint and vulnerability scan |
 | `make dist` | static binaries for Linux, macOS and Windows (amd64 and arm64), plus `SHA256SUMS`, in `dist/` |
 
-With a local Go toolchain, `go test ./...` runs the tests directly.
+Pushing a tag such as `v0.1.0` publishes a release: binaries, `SHA256SUMS` and provenance. Dependency updates arrive through Renovate and merge themselves once they're 3 days old and CI passes ([ADR 0008](docs/adr/0008-hands-free-maintenance.md)).
 
 ## Contributing
 

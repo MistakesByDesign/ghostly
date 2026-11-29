@@ -32,7 +32,7 @@ Every byte of every salt is fixed by the reference implementation: length prefix
 
 ### Secrets
 
-Primary passwords, user keys and site keys never appear in logs, error messages, panics or test failure output. In tests, compare derived results and key IDs, not raw keys.
+Primary passwords, user keys, site keys and derived keys never appear in logs, error messages, panics or test failure output. In tests, compare derived results and key IDs, not raw keys.
 
 ## Working with Claude Code
 
@@ -44,7 +44,7 @@ This repo is set up for agent-assisted development. The shared configuration is 
 | [`.claude/settings.json`](.claude/settings.json) | Permission allowlist, `ask` on `git push`, a gofmt-on-edit hook, worktree base, enabled plugins |
 | [`.claude/rules/algorithm.md`](.claude/rules/algorithm.md) | Encoding rules, loaded only when working in `internal/spectre/` |
 | [`.claude/skills/verify/`](.claude/skills/verify/SKILL.md) | The repo's definition of "verified": `make check` and `make dist` |
-| [`.claude/agents/vector-reviewer.md`](.claude/agents/vector-reviewer.md) | Read-only reviewer for derivation diffs |
+| [`.claude/agents/reviewer.md`](.claude/agents/reviewer.md) | Read-only reviewer for every PR; checks the diff against [`CODING_STANDARDS.md`](CODING_STANDARDS.md) |
 
 These stay out of git: `.claude/settings.local.json`, `CLAUDE.local.md` and `.claude/worktrees/`.
 

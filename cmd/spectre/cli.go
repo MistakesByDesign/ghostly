@@ -1,0 +1,287 @@
+// Copyright (C) 2026 The spectre-go authors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package main
+
+import (
+	"bufio"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"math"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/MistakesByDesign/spectre-go/internal/spectre"
+)
+
+// Exit codes.
+const (
+	exitOK    = 0
+	exitError = 1
+	exitUsage = 2
+)
+
+const usage = `usage: spectre <command> <site> [options]
+
+Commands:
+  password <site>             the password for a site
+  login <site>                a login name for the site
+  answer <site> [question]    the answer to a site's security question
+
+Options:
+  -u, --user NAME      user name (default: $SPECTRE_USER, else asked)
+  -c, --counter N      increment to replace a site's result: 1 to 4294967294 (default 1)
+  -s, --style STYLE    maximum, long, medium, short, basic, pin, name, phrase
+                       (default: maximum for passwords, name for logins,
+                       phrase for answers)
+      --password-stdin read the primary password from the first line of stdin
+  -q, --quiet          don't show the key ID
+  -h, --help           show this help
+  -V, --version        show the version
+
+The primary password is asked for without echo. The result is the only
+thing written to stdout.
+`
+
+// terminal is where the user is asked for input. Prompts go to the terminal,
+// not to stdout, so the result stays the only thing on stdout.
+type terminal interface {
+	ReadLine(prompt string) (string, error)
+	ReadPassword(prompt string) ([]byte, error)
+}
+
+type namedStyle struct {
+	name  string
+	style spectre.Style
+}
+
+// styles in the order help and errors list them.
+var styles = []namedStyle{
+	{"maximum", spectre.Maximum},
+	{"long", spectre.Long},
+	{"medium", spectre.Medium},
+	{"short", spectre.Short},
+	{"basic", spectre.Basic},
+	{"pin", spectre.PIN},
+	{"name", spectre.Name},
+	{"phrase", spectre.Phrase},
+}
+
+func styleByName(name string) (spectre.Style, bool) {
+	i := slices.IndexFunc(styles, func(s namedStyle) bool { return s.name == strings.ToLower(name) })
+	if i < 0 {
+		return 0, false
+	}
+	return styles[i].style, true
+}
+
+func styleNames() []string {
+	names := make([]string, len(styles))
+	for i, s := range styles {
+		names[i] = s.name
+	}
+	return names
+}
+
+// input is the process's stdin, and whether it is a terminal.
+type input struct {
+	io.Reader
+	isTerminal bool
+}
+
+// usageError is a mistake in the command line; it exits with exitUsage.
+type usageError struct{ msg string }
+
+func (e usageError) Error() string { return e.msg }
+
+func usagef(format string, a ...any) error {
+	return usageError{fmt.Sprintf(format, a...)}
+}
+
+// request is a parsed command line.
+type request struct {
+	command       string
+	site          string
+	question      string
+	user          string
+	options       spectre.Options
+	passwordStdin bool
+	quiet         bool
+}
+
+// run is the whole CLI. term is nil when no terminal is available.
+func run(args []string, getenv func(string) string, term terminal, stdin input, stdout, stderr io.Writer) int {
+	req, help, err := parse(args)
+	if err == nil && req.passwordStdin && stdin.isTerminal {
+		// Reading a terminal in normal mode would echo the primary password.
+		err = usagef("--password-stdin needs piped input, but stdin is a terminal; leave it off to be asked without echo")
+	}
+	switch {
+	case help:
+		_, _ = io.WriteString(stdout, usage)
+		return exitOK
+	case errors.Is(err, errVersion):
+		_, _ = fmt.Fprintln(stdout, version)
+		return exitOK
+	case err != nil:
+		_, _ = fmt.Fprintf(stderr, "spectre: %v\n\n%s", err, usage)
+		return exitUsage
+	}
+
+	result, keyID, err := derive(req, getenv, term, stdin)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "spectre: %v\n", err)
+		return exitError
+	}
+	if !req.quiet {
+		_, _ = fmt.Fprintf(stderr, "Key ID: %s\n", keyID[:8])
+	}
+	_, _ = fmt.Fprintln(stdout, result)
+	return exitOK
+}
+
+var errVersion = errors.New("version requested")
+
+// parse reads the command line. Options may come before or after the
+// positional arguments; "--" ends the options.
+func parse(args []string) (req request, help bool, err error) {
+	if len(args) == 0 {
+		return req, false, usagef("missing command")
+	}
+	switch args[0] {
+	case "-h", "--help", "help":
+		return req, true, nil
+	case "-V", "--version":
+		return req, false, errVersion
+	case "password", "login", "answer":
+		req.command = args[0]
+	default:
+		return req, false, usagef("unknown command %q", args[0])
+	}
+
+	fs := flag.NewFlagSet("spectre", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.Usage = func() {}
+	var counter, style string
+	counterSet := false
+	for _, name := range []string{"u", "user"} {
+		fs.StringVar(&req.user, name, "", "")
+	}
+	for _, name := range []string{"c", "counter"} {
+		// A Func, not a StringVar, so that an empty value counts as given.
+		fs.Func(name, "", func(v string) error { counter, counterSet = v, true; return nil })
+	}
+	for _, name := range []string{"s", "style"} {
+		fs.StringVar(&style, name, "", "")
+	}
+	for _, name := range []string{"q", "quiet"} {
+		fs.BoolVar(&req.quiet, name, false, "")
+	}
+	for _, name := range []string{"h", "help"} {
+		fs.BoolVar(&help, name, false, "")
+	}
+	fs.BoolVar(&req.passwordStdin, "password-stdin", false, "")
+
+	rest := args[1:]
+	var positional, afterDashes []string
+	if i := slices.Index(rest, "--"); i >= 0 {
+		rest, afterDashes = rest[:i], rest[i+1:]
+	}
+	for {
+		if err := fs.Parse(rest); err != nil {
+			return req, false, usagef("%v", strings.TrimPrefix(err.Error(), "flag provided but not defined: "))
+		}
+		if fs.NArg() == 0 {
+			break
+		}
+		positional = append(positional, fs.Arg(0))
+		rest = fs.Args()[1:]
+	}
+	if help {
+		return req, true, nil
+	}
+	positional = append(positional, afterDashes...)
+
+	maxPositional := 1
+	if req.command == "answer" {
+		maxPositional = 2
+	}
+	switch {
+	case len(positional) == 0 || positional[0] == "":
+		return req, false, usagef("missing site")
+	case len(positional) > maxPositional:
+		return req, false, usagef("unexpected argument %q", positional[maxPositional])
+	}
+	req.site = positional[0]
+	if len(positional) == 2 {
+		req.question = positional[1]
+	}
+
+	if counterSet {
+		n, err := strconv.ParseUint(counter, 10, 32)
+		if err != nil || n == 0 || n == math.MaxUint32 {
+			return req, false, usagef("counter must be a number between 1 and 4294967294")
+		}
+		req.options.Counter = uint32(n)
+	}
+	if style != "" {
+		s, ok := styleByName(style)
+		if !ok {
+			return req, false, usagef("unknown style %q; use one of %s", style, strings.Join(styleNames(), ", "))
+		}
+		req.options.Style = s
+	}
+	return req, false, nil
+}
+
+// derive asks for whatever the command line didn't provide and derives the
+// result. It returns the key ID so the user can spot a mistyped primary
+// password.
+func derive(req request, getenv func(string) string, term terminal, stdin input) (result, keyID string, err error) {
+	user := req.user
+	if user == "" {
+		user = getenv("SPECTRE_USER")
+	}
+	if user == "" {
+		if term == nil {
+			return "", "", errors.New("no terminal to ask for the user name; use --user or $SPECTRE_USER")
+		}
+		if user, err = term.ReadLine("User name: "); err != nil {
+			return "", "", err
+		}
+	}
+
+	var password []byte
+	switch {
+	case req.passwordStdin:
+		line, err := bufio.NewReader(stdin).ReadString('\n')
+		if err != nil && !errors.Is(err, io.EOF) {
+			return "", "", fmt.Errorf("reading the primary password from stdin: %w", err)
+		}
+		password = []byte(strings.TrimRight(line, "\r\n"))
+	case term == nil:
+		return "", "", errors.New("no terminal to ask for the primary password; use --password-stdin")
+	default:
+		if password, err = term.ReadPassword("Primary password: "); err != nil {
+			return "", "", err
+		}
+	}
+	defer clear(password)
+
+	key, err := spectre.NewUserKey(user, string(password))
+	if err != nil {
+		return "", "", err
+	}
+	switch req.command {
+	case "password":
+		result, err = key.Password(req.site, req.options)
+	case "login":
+		result, err = key.Login(req.site, req.options)
+	case "answer":
+		result, err = key.Answer(req.site, req.question, req.options)
+	}
+	return result, key.ID(), err
+}

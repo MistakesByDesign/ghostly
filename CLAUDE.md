@@ -10,9 +10,9 @@ Terms are defined in `GLOSSARY.md`; use them in code, tests and prose. Internal 
 
 ## Commands
 
-- `make check`: vet, tests, lint and govulncheck, all in Docker. This is the gate every change passes.
+- `make check`: vet, tests, lint and govulncheck. This is the gate every change passes, and it is exactly what CI runs.
 - `make dist`: static cross-compiled binaries and `SHA256SUMS` in `dist/`.
-- `go test ./internal/spectre -run <TestName>`: one test, when a local Go toolchain exists. Docker results are the ones that count.
+- `go test ./internal/spectre -run <TestName>`: one test.
 
 Run the `verify` skill before every commit.
 
@@ -24,7 +24,11 @@ Run the `verify` skill before every commit.
 
 ## Build
 
-The Dockerfile is the source of truth for checks and binaries (ADR 0002). Keep everything pure Go with `CGO_ENABLED=0`, and add dependencies only from the standard library and `golang.org/x` unless an ADR says otherwise.
+The `Makefile` is the build, and CI and releases call the same targets (ADR 0007). Keep everything pure Go with `CGO_ENABLED=0`, and add dependencies only from the standard library and `golang.org/x` unless an ADR says otherwise.
+
+## Maintenance
+
+Renovate auto-merges dependency updates once they are 3 days old and `check` passes. Releases are cut only by pushing a `v*` tag (ADR 0008). If an automated update breaks something, fix it forward on a branch; don't disable the check.
 
 ## Git
 

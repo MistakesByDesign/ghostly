@@ -2,8 +2,8 @@
 
 ## Requirements
 
-- **Docker** with BuildKit. It's the only requirement: every check and build runs in a pinned container (see [ADR 0002](docs/adr/0002-docker-is-the-build.md)).
-- **Optional:** Go 1.26 or later, for a faster edit–test loop and editor tooling (gopls).
+- **Go** 1.26 or later. That's the only requirement: `go.mod` pins the exact toolchain, which the go command fetches itself, and the `Makefile` runs pinned versions of the lint and vulnerability tools (see [ADR 0007](docs/adr/0007-go-native-build.md)).
+- **Optional:** gopls, for editor and Claude Code diagnostics.
 
 ## Project layout
 
@@ -22,7 +22,7 @@ The layout follows [go.dev/doc/modules/layout](https://go.dev/doc/modules/layout
 1. **Branch from `main`.** Use one topic branch per change, named `<type>/<slug>`, where the type is `feat`, `fix`, `test`, `build`, `docs` or `refactor`. For example: `feat/v3-derivation`, `fix/answer-question`.
 2. **Test first.** Derivation changes start with a failing test driven by the vectors. A change to `internal/spectre/` is done when every vector passes.
 3. **Commit small and green.** Each commit passes `make check` on its own. Write the subject in the imperative, about 50 characters, then a blank line and a body wrapped at 72 characters that explains why.
-4. **Open a PR against `main`.** CI runs `make check` and `make dist`. `main` is protected: changes land only through a PR with green CI, and nothing is pushed to it directly.
+4. **Open a PR against `main`.** CI runs `make check` and `make dist` as the required `check` job. `main` is protected: changes land only through a PR with green CI, and nothing is pushed to it directly.
 5. **Review.** Derivation changes need a reviewer to confirm vector coverage and to confirm that secrets stay out of logs, errors and test output.
 
 ### The encoding is the contract
@@ -50,7 +50,7 @@ These stay out of git: `.claude/settings.local.json`, `CLAUDE.local.md` and `.cl
 ### Branches and worktrees
 
 - Claude works on a topic branch, the same as anyone else, and commits only when asked.
-- **Parallel work goes in worktrees,** one per task: `claude --worktree <name>` for a parallel session, or `isolation: "worktree"` for a subagent. Both create worktrees under `.claude/worktrees/` (gitignored, and excluded from the Docker context).
+- **Parallel work goes in worktrees,** one per task: `claude --worktree <name>` for a parallel session, or `isolation: "worktree"` for a subagent. Both create worktrees under `.claude/worktrees/` (gitignored, and skipped by `./...` because Go ignores dot-directories).
 - `worktree.baseRef` is `head`, so new worktrees start from the current branch rather than `origin/main`. That way subagents see unpushed work on the feature branch they're helping with.
 - Worktree branches come out named `worktree-<name>`. Rename one to the `<type>/<slug>` scheme before pushing it.
 - Clean up with `git worktree list` and `git worktree remove <path>`. Worktrees created by non-interactive runs (`claude -p --worktree`) aren't removed automatically.
